@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace Solarint.GrenadeIndicator
 {
-    [BepInPlugin("solarint.grenadeIndicator", "Grenade Indicator", "1.0.2")]
+    [BepInPlugin("solarint.grenadeIndicator", "Grenade Indicator", "1.0.3")]
     public class Plugin : BaseUnityPlugin
     {
         private void Awake()
