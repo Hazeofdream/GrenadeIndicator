@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace Solarint.GrenadeIndicator
 {
-    [BepInPlugin("solarint.grenadeIndicator", "Grenade Indicator", "1.0.3")]
+    [BepInPlugin("solarint.grenadeIndicator", "Grenade Indicator", "1.0.4")]
     public class Plugin : BaseUnityPlugin
     {
         private void Awake()
@@ -68,7 +68,7 @@ namespace Solarint.GrenadeIndicator
             if (_subscribed) {
                 return;
             }
-            var botEvent = Singleton<BotEventHandler>.Instance;
+            var botEvent = Singleton<GlobalEventDispatcher>.Instance;
             if (botEvent != null) {
                 botEvent.OnGrenadeThrow += grenadeThrown;
                 _subscribed = true;
@@ -78,7 +78,7 @@ namespace Solarint.GrenadeIndicator
         public void Dispose()
         {
             GameWorld.OnDispose -= Dispose;
-            var botEvent = Singleton<BotEventHandler>.Instance;
+            var botEvent = Singleton<GlobalEventDispatcher>.Instance;
             if (botEvent != null) {
                 botEvent.OnGrenadeThrow -= grenadeThrown;
             }
@@ -212,7 +212,7 @@ namespace Solarint.GrenadeIndicator
             bool showIndicator = Distance < MAX_GRENADE_INDICATE_DIST;
             if (showIndicator &&
                 Settings.RequireLOS.Value &&
-                Physics.Raycast(cameraPos, direction, Distance, LayerMaskClass.HighPolyWithTerrainMaskAI)) {
+                Physics.Raycast(cameraPos, direction, Distance, LayersMaskController.HighPolyWithTerrainMaskAI)) {
                 showIndicator = false;
             }
             _indicator.Enabled = showIndicator;
