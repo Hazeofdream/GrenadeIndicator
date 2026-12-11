@@ -1,5 +1,15 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <!--
+    BUILD LOCATION (keeps /obj and /bin out of the project folder)
+    Must be set before Microsoft.Common.props is imported. All intermediate
+    and compiled files go to a scratch folder in the system temp directory.
+  -->
+  <PropertyGroup>
+    <BuildScratchDir>$([System.IO.Path]::Combine($([System.IO.Path]::GetTempPath()), 'MSBuild', '$(MSBuildProjectName)'))\</BuildScratchDir>
+    <BaseIntermediateOutputPath>$(BuildScratchDir)obj\</BaseIntermediateOutputPath>
+    <MSBuildProjectExtensionsPath>$(BaseIntermediateOutputPath)</MSBuildProjectExtensionsPath>
+  </PropertyGroup>
   <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
   <PropertyGroup>
     <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
@@ -18,7 +28,7 @@
     <DebugSymbols>true</DebugSymbols>
     <DebugType>full</DebugType>
     <Optimize>false</Optimize>
-    <OutputPath>bin\Debug\</OutputPath>
+    <OutputPath>$(BuildScratchDir)bin\Debug\</OutputPath>
     <DefineConstants>DEBUG;TRACE</DefineConstants>
     <ErrorReport>prompt</ErrorReport>
     <WarningLevel>4</WarningLevel>
@@ -26,13 +36,13 @@
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
     <DebugType>pdbonly</DebugType>
     <Optimize>true</Optimize>
-    <OutputPath>bin\Release\</OutputPath>
+    <OutputPath>$(BuildScratchDir)bin\Release\</OutputPath>
     <DefineConstants>TRACE</DefineConstants>
     <ErrorReport>prompt</ErrorReport>
     <WarningLevel>4</WarningLevel>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)' == '3.8.0|AnyCPU'">
-    <OutputPath>bin\3.8.0\</OutputPath>
+    <OutputPath>$(BuildScratchDir)bin\3.8.0\</OutputPath>
     <DefineConstants>TRACE</DefineConstants>
     <Optimize>true</Optimize>
     <DebugType>pdbonly</DebugType>
@@ -43,23 +53,23 @@
   <ItemGroup>
     <Reference Include="0Harmony, Version=2.9.0.0, Culture=neutral, processorArchitecture=MSIL">
       <SpecificVersion>False</SpecificVersion>
-      <HintPath>..\..\core\0Harmony.dll</HintPath>
+      <HintPath>..\..\SPT 4.1.6\BepInEx\core\0Harmony.dll</HintPath>
     </Reference>
     <Reference Include="Assembly-CSharp, Version=0.0.0.0, Culture=neutral, processorArchitecture=MSIL">
       <SpecificVersion>False</SpecificVersion>
-      <HintPath>..\..\..\EscapeFromTarkov_Data\Managed\Assembly-CSharp.dll</HintPath>
+      <HintPath>..\..\SPT 4.1.6\EscapeFromTarkov_Data\Managed\Assembly-CSharp.dll</HintPath>
     </Reference>
     <Reference Include="BepInEx">
-      <HintPath>..\..\core\BepInEx.dll</HintPath>
+      <HintPath>..\..\SPT 4.1.6\BepInEx\core\BepInEx.dll</HintPath>
     </Reference>
     <Reference Include="BepInEx.Harmony">
-      <HintPath>..\..\core\BepInEx.Harmony.dll</HintPath>
+      <HintPath>..\..\SPT 4.1.6\BepInEx\core\BepInEx.Harmony.dll</HintPath>
     </Reference>
     <Reference Include="Comfort">
-      <HintPath>..\..\..\EscapeFromTarkov_Data\Managed\Comfort.dll</HintPath>
+      <HintPath>..\..\SPT 4.1.6\EscapeFromTarkov_Data\Managed\Comfort.dll</HintPath>
     </Reference>
     <Reference Include="spt-reflection">
-      <HintPath>..\spt\spt-reflection.dll</HintPath>
+      <HintPath>..\..\SPT 4.1.6\BepInEx\plugins\spt\spt-reflection.dll</HintPath>
     </Reference>
     <Reference Include="System" />
     <Reference Include="System.Core" />
@@ -71,25 +81,25 @@
     <Reference Include="System.Xml" />
     <Reference Include="Unity.Postprocessing.Runtime, Version=0.0.0.0, Culture=neutral, processorArchitecture=MSIL">
       <SpecificVersion>False</SpecificVersion>
-      <HintPath>..\..\..\EscapeFromTarkov_Data\Managed\Unity.Postprocessing.Runtime.dll</HintPath>
+      <HintPath>..\..\SPT 4.1.6\EscapeFromTarkov_Data\Managed\Unity.Postprocessing.Runtime.dll</HintPath>
     </Reference>
     <Reference Include="UnityEngine">
-      <HintPath>..\..\..\EscapeFromTarkov_Data\Managed\UnityEngine.dll</HintPath>
+      <HintPath>..\..\SPT 4.1.6\EscapeFromTarkov_Data\Managed\UnityEngine.dll</HintPath>
     </Reference>
     <Reference Include="UnityEngine.CoreModule">
-      <HintPath>..\..\..\EscapeFromTarkov_Data\Managed\UnityEngine.CoreModule.dll</HintPath>
+      <HintPath>..\..\SPT 4.1.6\EscapeFromTarkov_Data\Managed\UnityEngine.CoreModule.dll</HintPath>
     </Reference>
     <Reference Include="UnityEngine.IMGUIModule, Version=0.0.0.0, Culture=neutral, processorArchitecture=MSIL">
       <SpecificVersion>False</SpecificVersion>
-      <HintPath>..\..\..\EscapeFromTarkov_Data\Managed\UnityEngine.IMGUIModule.dll</HintPath>
+      <HintPath>..\..\SPT 4.1.6\EscapeFromTarkov_Data\Managed\UnityEngine.IMGUIModule.dll</HintPath>
     </Reference>
     <Reference Include="UnityEngine.PhysicsModule, Version=0.0.0.0, Culture=neutral, processorArchitecture=MSIL">
       <SpecificVersion>False</SpecificVersion>
-      <HintPath>..\..\..\EscapeFromTarkov_Data\Managed\UnityEngine.PhysicsModule.dll</HintPath>
+      <HintPath>..\..\SPT 4.1.6\EscapeFromTarkov_Data\Managed\UnityEngine.PhysicsModule.dll</HintPath>
     </Reference>
     <Reference Include="UnityEngine.TextRenderingModule, Version=0.0.0.0, Culture=neutral, processorArchitecture=MSIL">
       <SpecificVersion>False</SpecificVersion>
-      <HintPath>..\..\..\EscapeFromTarkov_Data\Managed\UnityEngine.TextRenderingModule.dll</HintPath>
+      <HintPath>..\..\SPT 4.1.6\EscapeFromTarkov_Data\Managed\UnityEngine.TextRenderingModule.dll</HintPath>
     </Reference>
   </ItemGroup>
   <ItemGroup>
@@ -106,11 +116,27 @@
     <None Include="LICENSE" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+  <!--
+    ZIP SETTINGS
+    ZipInternalPath : folder structure INSIDE the zip where the .dll is placed.
+    ZipFileName     : name of the zip, created next to this .csproj file.
+  -->
   <PropertyGroup>
-    <PreBuildEvent>
-    </PreBuildEvent>
+    <ZipInternalPath Condition="'$(ZipInternalPath)' == ''">BepInEx/plugins/GrenadeIndicator</ZipInternalPath>
+    <ZipFileName Condition="'$(ZipFileName)' == ''">GrenadeIndicator.zip</ZipFileName>
+    <ZipStagingDir>$(BuildScratchDir)zip-staging\</ZipStagingDir>
+    <ZipOutputFile>$(MSBuildProjectDirectory)\$(ZipFileName)</ZipOutputFile>
   </PropertyGroup>
-  <PropertyGroup>
-    <PostBuildEvent>copy /Y "$(TargetPath)" "C:\Users\Haze_of_dream\AppData\Roaming\SPT 4\BepInEx\plugins\"</PostBuildEvent>
-  </PropertyGroup>
+  <!--
+    PACKAGE STEP (runs after every successful build)
+    Stages the .dll under ZipInternalPath, zips it next to the .csproj, then cleans up.
+  -->
+  <Target Name="PackageZip" AfterTargets="Build">
+    <RemoveDir Directories="$(ZipStagingDir)" />
+    <MakeDir Directories="$(ZipStagingDir)$(ZipInternalPath)" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ZipStagingDir)$(ZipInternalPath)" />
+    <ZipDirectory SourceDirectory="$(ZipStagingDir)" DestinationFile="$(ZipOutputFile)" Overwrite="true" />
+    <RemoveDir Directories="$(ZipStagingDir)" />
+    <Message Importance="high" Text="Packaged $(TargetFileName) -&gt; $(ZipOutputFile) (inside zip: $(ZipInternalPath))" />
+  </Target>
 </Project>
