@@ -1,5 +1,4 @@
-﻿﻿using EFT;
-using EFT.CameraControl;
+﻿using EFT;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -21,7 +20,7 @@ namespace Solarint.GrenadeIndicator
         {
             foreach (var obj in _labels) {
                 if (!obj.Enabled) continue;
-                string text = obj.Text.IsNullOrEmpty() ? obj.StringBuilder.ToString() : obj.Text;
+                string text = string.IsNullOrEmpty(obj.Text) ? obj.StringBuilder.ToString() : obj.Text;
                 OnGUIDrawLabel(obj.WorldPos, text, obj.Style, obj.Scale);
             }
         }
@@ -50,8 +49,15 @@ namespace Solarint.GrenadeIndicator
 
         public static void OnGUIDrawLabel(Vector3 worldPos, string text, GUIStyle guiStyle = null, float scale = 1f)
         {
-            Vector3 screenPos = Camera.main.WorldToScreenPoint(worldPos);
-            if (screenPos.z <= 0) {
+            Camera camera = Camera.main;
+            if (camera == null) {
+                return;
+            }
+
+            // Viewport coordinates don't depend on the render resolution, so this stays
+            // correct with supersampling, DLSS and FSR.
+            Vector3 viewportPos = camera.WorldToViewportPoint(worldPos);
+            if (viewportPos.z <= 0) {
                 return;
             }
 
@@ -70,27 +76,14 @@ namespace Solarint.GrenadeIndicator
             guiStyle.fontSize = Mathf.RoundToInt(origFontSize * scale);
 
             GUIContent content = new GUIContent(text);
-            float screenScale = GetScreenScale();
             Vector2 guiSize = guiStyle.CalcSize(content);
-            float x = (screenPos.x * screenScale) - (guiSize.x / 2);
-            float y = Screen.height - ((screenPos.y * screenScale) + guiSize.y);
+            float x = (viewportPos.x * Screen.width) - (guiSize.x / 2);
+            float y = Screen.height - ((viewportPos.y * Screen.height) + guiSize.y);
             Rect rect = new Rect(new Vector2(x, y), guiSize);
             GUI.Label(rect, content, guiStyle);
             guiStyle.fontSize = origFontSize;
         }
 
         private static readonly List<GUIObject> _labels = new List<GUIObject>();
-
-        private static float GetScreenScale()
-        {
-            if (_nextCheckScreenTime < Time.time && CameraManager.Instance.SSAA.isActiveAndEnabled) {
-                _nextCheckScreenTime = Time.time + 10f;
-                _screenScale = (float)CameraManager.Instance.SSAA.GetOutputWidth() / (float)CameraManager.Instance.SSAA.GetInputWidth();
-            }
-            return _screenScale;
-        }
-
-        private static float _screenScale = 1.0f;
-        private static float _nextCheckScreenTime;
     }
 }

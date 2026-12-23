@@ -1,29 +1,32 @@
-﻿﻿using BepInEx;
+﻿using BepInEx;
 using BepInEx.Configuration;
+using BepInEx.Logging;
+using BepInEx.Unity.IL2CPP;
 using Comfort.Common;
 using EFT;
+using Il2CppInterop.Runtime.Attributes;
+using SPTushonka.Reflection.Il2Cpp;
+using System;
 using System.Collections.Generic;
 using UnityEngine;
+using Random = UnityEngine.Random;
 
 namespace Solarint.GrenadeIndicator
 {
-    [BepInPlugin("solarint.grenadeIndicator", "Grenade Indicator", "1.0.4")]
-    public class Plugin : BaseUnityPlugin
+    [BepInPlugin("solarint.grenadeIndicator", "Grenade Indicator", "2.0.0")]
+    public class Plugin : BasePlugin
     {
-        private void Awake()
+        internal static ManualLogSource LogSource;
+
+        public override void Load()
         {
+            LogSource = Log;
             Settings.Init(Config);
+
+            // MonoBehaviours of our own have to be known to IL2CPP before they can be added to an object.
+            Il2CppInjection.RegisterAll(typeof(Plugin).Assembly, Log);
+            AddComponent<IndicatorGui>();
             new AddIndicatorPatch().Enable();
-        }
-
-        private void Update()
-        {
-        }
-
-        private void OnGUI()
-        {
-            TrackedGrenade.OnGUI();
-            DebugGizmos.OnGUI();
         }
 
         public static Color GetColor(int mode)
@@ -53,14 +56,47 @@ namespace Solarint.GrenadeIndicator
         private static Color _randomColor => new Color(_randomFloat, _randomFloat, _randomFloat);
     }
 
+    /// <summary>
+    /// Draws the labels. A BepInEx 6 plugin is not a MonoBehaviour, so it gets no OnGUI of its own.
+    /// </summary>
+    public class IndicatorGui : MonoBehaviour
+    {
+        public IndicatorGui(IntPtr pointer) : base(pointer)
+        {
+        }
+
+        private void OnGUI()
+        {
+            TrackedGrenade.DrawGUI();
+            DebugGizmos.OnGUI();
+        }
+    }
+
     public class GrenadeIndicatorComponent : MonoBehaviour
     {
+        public GrenadeIndicatorComponent(IntPtr pointer) : base(pointer)
+        {
+        }
+
         private const float MAX_GRENADE_TRACK_DIST = 125f;
         private Camera _camera;
 
+        // Every conversion of a managed method creates a new IL2CPP delegate, so the converted
+        // ones are kept to be able to unsubscribe them again.
+        private Il2CppSystem.Action _onWorldDispose;
+        private Il2CppSystem.Action<Throwable> _onGrenadeDestroyed;
+        private GlobalEventDispatcher.GrenadeThrow _onGrenadeThrown;
+
+        private void Awake()
+        {
+            _onWorldDispose = (Action)Dispose;
+            _onGrenadeDestroyed = (Action<Throwable>)removeGrenade;
+            _onGrenadeThrown = (Action<Grenade, Vector3, Vector3, float>)grenadeThrown;
+        }
+
         private void Start()
         {
-            GameWorld.OnDispose += Dispose;
+            GameWorld.add_OnDispose(_onWorldDispose);
         }
 
         private void Update()
@@ -70,23 +106,23 @@ namespace Solarint.GrenadeIndicator
             }
             var botEvent = Singleton<GlobalEventDispatcher>.Instance;
             if (botEvent != null) {
-                botEvent.OnGrenadeThrow += grenadeThrown;
+                botEvent.add_OnGrenadeThrow(_onGrenadeThrown);
                 _subscribed = true;
             }
         }
 
         public void Dispose()
         {
-            GameWorld.OnDispose -= Dispose;
+            GameWorld.remove_OnDispose(_onWorldDispose);
             var botEvent = Singleton<GlobalEventDispatcher>.Instance;
             if (botEvent != null) {
-                botEvent.OnGrenadeThrow -= grenadeThrown;
+                botEvent.remove_OnGrenadeThrow(_onGrenadeThrown);
             }
 
             foreach (var tracker in _grenades.Values) {
                 var grenade = tracker?.Grenade;
                 if (grenade != null) {
-                    grenade.DestroyEvent -= removeGrenade;
+                    grenade.remove_DestroyEvent(_onGrenadeDestroyed);
                 }
                 tracker?.Dispose();
             }
@@ -94,6 +130,7 @@ namespace Solarint.GrenadeIndicator
             _grenades.Clear();
         }
 
+        [HideFromIl2Cpp]
         private void grenadeThrown(Grenade grenade, Vector3 position, Vector3 force, float mass)
         {
             if (grenade == null) {
@@ -109,16 +146,17 @@ namespace Solarint.GrenadeIndicator
             if ((position - _camera.transform.position).sqrMagnitude > MAX_GRENADE_TRACK_DIST * MAX_GRENADE_TRACK_DIST) {
                 return;
             }
-            grenade.DestroyEvent += removeGrenade;
+            grenade.add_DestroyEvent(_onGrenadeDestroyed);
             _grenades.Add(grenade.Id, grenade.gameObject.AddComponent<TrackedGrenade>());
         }
 
+        [HideFromIl2Cpp]
         private void removeGrenade(Throwable grenade)
         {
             if (grenade == null) {
                 return;
             }
-            grenade.DestroyEvent -= removeGrenade;
+            grenade.remove_DestroyEvent(_onGrenadeDestroyed);
             if (_grenades.TryGetValue(grenade.Id, out var indicator)) {
                 indicator.Dispose();
                 _grenades.Remove(grenade.Id);
@@ -132,7 +170,11 @@ namespace Solarint.GrenadeIndicator
 
     public class TrackedGrenade : MonoBehaviour
     {
-        public static void OnGUI()
+        public TrackedGrenade(IntPtr pointer) : base(pointer)
+        {
+        }
+
+        public static void DrawGUI()
         {
             if (DefaultStyle == null) {
                 createStyle();
@@ -153,35 +195,33 @@ namespace Solarint.GrenadeIndicator
 
         private const float MAX_GRENADE_INDICATE_DIST = 40f;
 
+        [HideFromIl2Cpp]
         public Grenade Grenade { get; private set; }
         private float Distance;
         private Vector3 Position;
         private float _expireTime;
         private const float ExpireTimeoutDuration = 10f;
 
-        private Camera _camera = Camera.main;
+        private Camera _camera;
 
         private GUIObject _indicator;
 
         private void Awake()
         {
+            _camera = Camera.main;
             _expireTime = Time.time + ExpireTimeoutDuration;
             Grenade = this.GetComponent<Grenade>();
             _indicator = DebugGizmos.CreateLabel(Grenade.transform.position, "[!]", DefaultStyle, 1f);
             _indicator.Enabled = false;
 
             if (Settings.TrailEnabled.Value) {
-                _trailRenderer = this.gameObject.AddComponent<TrailRenderer>();
-                _trailRenderer.enabled = true;
-                _trailRenderer.emitting = true;
-                _trailRenderer.startWidth = Settings.TrailStartSize.Value;
-                _trailRenderer.endWidth = Settings.TrailEndSize.Value;
-                _trailRenderer.material.color = Plugin.GetColor(Settings.TrailColorMode.Value);
-                _trailRenderer.colorGradient.mode = GradientMode.Fixed;
-                _trailRenderer.time = Settings.TrailExpireTime.Value;
-                _trailRenderer.numCapVertices = 5;
-                _trailRenderer.numCornerVertices = 5;
-                _trailRenderer.receiveShadows = Settings.TrailShadows.Value;
+                // The trail is optional: if part of it fails, keep the indicator working.
+                try {
+                    createTrail();
+                }
+                catch (Exception ex) {
+                    Plugin.LogSource.LogError($"Could not fully set up the grenade trail: {ex}");
+                }
             }
 
             //_light = grenade.gameObject.AddComponent<Light>();
@@ -190,6 +230,22 @@ namespace Solarint.GrenadeIndicator
             //_light.type = LightType.Point;
             //_light.range = 25f;
             //_light.intensity = 50f;
+        }
+
+        [HideFromIl2Cpp]
+        private void createTrail()
+        {
+            _trailRenderer = this.gameObject.AddComponent<TrailRenderer>();
+            _trailRenderer.enabled = true;
+            _trailRenderer.startWidth = Settings.TrailStartSize.Value;
+            _trailRenderer.endWidth = Settings.TrailEndSize.Value;
+            _trailRenderer.material.color = Plugin.GetColor(Settings.TrailColorMode.Value);
+            _trailRenderer.time = Settings.TrailExpireTime.Value;
+            _trailRenderer.receiveShadows = Settings.TrailShadows.Value;
+
+            // Last, because the game itself doesn't use these two and Unity may have stripped them.
+            _trailRenderer.numCapVertices = 5;
+            _trailRenderer.numCornerVertices = 5;
         }
 
         private TrailRenderer _trailRenderer;

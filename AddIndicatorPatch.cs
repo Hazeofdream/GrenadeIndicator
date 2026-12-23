@@ -1,9 +1,7 @@
 ﻿using EFT;
-using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using System;
 using System.Reflection;
-using UnityEngine;
 
 namespace Solarint.GrenadeIndicator
 {
@@ -11,14 +9,21 @@ namespace Solarint.GrenadeIndicator
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(GameWorldUnityTickListener), "Create");
+            // GameWorldUnityTickListener.Create is inlined into its caller in the IL2CPP build,
+            // so a patch on it would never run.
+            return typeof(GameWorld).GetMethod(nameof(GameWorld.RegisterPlayer));
         }
 
         [PatchPostfix]
-        public static void PatchPostfix(GameObject gameObject)
+        public static void PatchPostfix(GameWorld __instance, IPlayer iPlayer)
         {
             try {
-                gameObject.AddComponent<GrenadeIndicatorComponent>();
+                if (iPlayer == null || !iPlayer.IsYourPlayer) {
+                    return;
+                }
+                if (__instance.GetComponent<GrenadeIndicatorComponent>() == null) {
+                    __instance.gameObject.AddComponent<GrenadeIndicatorComponent>();
+                }
             }
             catch (Exception ex) {
                 Logger.LogError(ex);
